@@ -346,6 +346,15 @@ mod tests {
             classify_smtc_metadata("Spotify Free", "", "", false, false),
             SpotifyState::PlayingAd(_)
         ));
+        // Real-world Spotify promo ad observed in SMTC diagnostics
+        assert!(matches!(
+            classify_smtc_metadata("Listen to music, ad-free.", "Spotify", "", false, false),
+            SpotifyState::PlayingAd(_)
+        ));
+        assert!(matches!(
+            classify_smtc_metadata("Listen to music, ad-free.", "Spotify", "", true, true),
+            SpotifyState::PlayingAd(_)
+        ));
         // Advertiser brand in Title with empty artist & album
         assert!(matches!(
             classify_smtc_metadata("Brand Sponsor", "", "", true, true),

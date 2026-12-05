@@ -189,9 +189,12 @@ pub fn classify_smtc_metadata(
         return SpotifyState::PlayingAd(reason);
     }
 
-    // Newer Spotify builds show the advertiser brand in Title with empty Artist & Album.
-    if artist.is_empty() && album.is_empty() {
-        return SpotifyState::PlayingAd(format!("SMTC '{title}' has empty artist & album"));
+    // Newer Spotify builds show the advertiser brand in Title with empty Artist & Album,
+    // or artist="Spotify" with an empty Album during promo ads (e.g. "Listen to music, ad-free.").
+    if (artist.is_empty() || artist.eq_ignore_ascii_case("spotify")) && album.is_empty() {
+        return SpotifyState::PlayingAd(format!(
+            "SMTC '{title}' (artist='{artist}', empty album)"
+        ));
     }
 
     // Spotify disables both Next and Previous track buttons during ads.
