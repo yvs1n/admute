@@ -14,7 +14,7 @@ use windows::Win32::Networking::WinHttp::{
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 const DEFAULT_GITHUB_REPO: &str = match option_env!("ADMUTE_REPO") {
     Some(r) => r,
-    None => "yas-star/admute",
+    None => "yvs1n/admute",
 };
 const RELEASE_ASSET_NAME: &str = "admute.exe";
 
