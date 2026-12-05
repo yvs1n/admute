@@ -1,0 +1,61 @@
+name: Release AdMute
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.1). Leave empty to use Cargo.toml version."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve release version
+        id: ver
+        shell: pwsh
+        run: |
+          $inputVer = "${{ github.event.inputs.version }}".Trim().TrimStart('v', 'V')
+          if ([string]::IsNullOrWhiteSpace($inputVer)) {
+            $cargo = Get-Content Cargo.toml -Raw
+            if ($cargo -match 'version\s*=\s*"([^"]+)"') {
+              $inputVer = $matches[1]
+            } else {
+              throw "Could not determine version from Cargo.toml"
+            }
+          } else {
+            # Sync Cargo.toml version so the compiled binary knows its version for auto-update checks
+            $cargo = Get-Content Cargo.toml -Raw
+            $updated = $cargo -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$inputVer`""
+            Set-Content Cargo.toml $updated -NoNewline
+          }
+          $tag = "v$inputVer"
+          Write-Output "version=$inputVer" >> $env:GITHUB_OUTPUT
+          Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Building release $tag"
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Build release binary
+        env:
+          ADMUTE_REPO: ${{ github.repository }}
+        run: cargo build --release
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: AdMute ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          files: target/release/admute.exe
